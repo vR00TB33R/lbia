@@ -1,0 +1,1 @@
+{"id":"python-clamp","endpoint":"/infill","request":{"input_prefix":"def clamp(value, low, high):\n    \"\"\"Return value constrained to the inclusive interval [low, high].\"\"\"\n    ","input_suffix":"\n\nassert clamp(-2, 0, 10) == 0\nassert clamp(5, 0, 10) == 5\nassert clamp(12, 0, 10) == 10\n","n_predict":128,"temperature":0,"cache_prompt":false}}

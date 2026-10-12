@@ -1,0 +1,2 @@
+version: 0.6.0-dev (build 11540, commit 1e6f04a75)
+built with Clang 19.1.7 for Linux x86_64
