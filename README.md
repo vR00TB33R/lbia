@@ -217,7 +217,7 @@ CHAT_MODEL="unsloth/Qwen3.5-9B-GGUF:Q4_K_M"
 
 The example configuration is optimized for:
 - **CPU**: Intel i7-13700K (16 cores)
-- **GPU**: NVIDIA GeForce RTX 4070 Ti (16GB VRAM)
+- **GPU**: NVIDIA GeForce RTX 5070 Ti (16GB VRAM)
 
 Adjust parameters (`-ngl`, `-t`, `-b`) based on your hardware.
 
