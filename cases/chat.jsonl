@@ -1,1 +1,0 @@
-{"id":"python-average","endpoint":"/v1/chat/completions","request":{"messages":[{"role":"user","content":"Fix this Python function. Empty input should raise ValueError. Return only the corrected function.\n\ndef average(values):\n    return sum(values) // len(values)\n"}],"max_tokens":512,"temperature":0,"cache_prompt":false,"chat_template_kwargs":{"enable_thinking":false}}}

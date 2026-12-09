@@ -1,0 +1,62 @@
+#!/bin/bash
+# Start one always-on llama.cpp server for a role: completion, chat or embeddings.
+# Models, ports and per-machine flags come from models.conf (see models.conf.example).
+#   llama-role chat
+set -euo pipefail
+
+conf="${XDG_CONFIG_HOME:-$HOME/.config}/lbia/models.conf"
+# shellcheck source=/dev/null
+source "$conf"
+
+: "${COMPLETION_PORT:=8012}" "${CHAT_PORT:=9931}" "${EMBEDDING_PORT:=8010}"
+
+# The server command, shell-quoted like bench's LLAMA_SERVER: llama-server, or "llama serve"
+# for builds that ship one `llama` binary. models.conf is sourced (trusted) already.
+[[ -n "${LLAMA_SERVER:-}" ]] || { echo "Set LLAMA_SERVER in $conf" >&2; exit 1; }
+server=()
+eval "server=($LLAMA_SERVER)"
+
+# Extra flags per role, for this machine (thread counts and the like).
+read -ra completion_args <<< "${COMPLETION_ARGS:-}"
+read -ra chat_args <<< "${CHAT_ARGS:-}"
+read -ra embedding_args <<< "${EMBEDDING_ARGS:-}"
+
+# The chat model is fitted into whatever GPU memory is free when it loads, so let a
+# completion server that is starting claim its share first.
+wait_for_completion() {
+  systemctl --user is-active --quiet llama@completion.service 2>/dev/null || return 0
+  for _ in $(seq 1 120); do
+    curl -sf "http://127.0.0.1:$COMPLETION_PORT/health" >/dev/null && return 0
+    sleep 1
+  done
+  echo "completion server not ready after 120 s; starting chat anyway" >&2
+}
+
+case "${1:-}" in
+  completion)  # fill-in-the-middle code completion (llama-vscode); small and fully on the GPU
+    exec "${server[@]}" -hf "$COMPLETION_MODEL" --alias completion \
+      --host 127.0.0.1 --port "$COMPLETION_PORT" \
+      -ngl all -fa on -c 16384 -np 3 -b 1024 -ub 256 \
+      --cache-type-k q8_0 --cache-type-v q8_0 --cache-reuse 256 "${completion_args[@]}"
+    ;;
+
+  chat)  # chat and agents; auto-fitted into the GPU memory completion leaves free
+    wait_for_completion
+    exec "${server[@]}" -hf "$CHAT_MODEL" --alias chat \
+      --host 127.0.0.1 --port "$CHAT_PORT" \
+      --fit on --fit-target 768 -fa on -c 32768 -np 1 -b 1024 -ub 512 \
+      --jinja --no-mmproj "${chat_args[@]}"
+    ;;
+
+  embeddings)  # small embedding model on the CPU
+    exec "${server[@]}" -hf "$EMBEDDING_MODEL" --alias embeddings \
+      --host 127.0.0.1 --port "$EMBEDDING_PORT" \
+      --embedding --pooling mean --device none -ngl 0 \
+      -c 512 -b 512 -ub 512 -np 1 "${embedding_args[@]}"
+    ;;
+
+  *)
+    echo "Usage: $0 {completion|chat|embeddings}" >&2
+    exit 2
+    ;;
+esac

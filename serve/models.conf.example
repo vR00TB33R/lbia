@@ -1,0 +1,24 @@
+# ~/.config/lbia/models.conf: which model each always-on server runs, and how.
+# Models are Hugging Face GGUF repos with a quant tag; llama.cpp downloads them on first start.
+# After editing:  systemctl --user restart llama@chat   (or completion / embeddings)
+
+# The llama.cpp server command: llama-server, or "llama serve" for builds that ship one
+# `llama` binary. install.sh fills this in.
+LLAMA_SERVER=llama-server
+
+# These suit a 16 GB GPU. With less, choose smaller models or quants (compare them with ../bench).
+COMPLETION_MODEL="bartowski/Qwen2.5-Coder-3B-GGUF:Q6_K"
+CHAT_MODEL="unsloth/gemma-4-26B-A4B-it-GGUF:UD-IQ4_XS"
+EMBEDDING_MODEL="ggml-org/Nomic-Embed-Text-V2-GGUF:Q8_0"
+
+# Ports the servers listen on (127.0.0.1 only).
+COMPLETION_PORT=8012
+CHAT_PORT=9931
+EMBEDDING_PORT=8010
+
+# Extra llama.cpp flags per role, for your machine. Thread counts matter where work runs on the
+# CPU (the chat model's experts, embeddings): use your number of performance cores, or leave
+# these empty to let llama.cpp choose. The values below suit an 8 P-core Intel i7-13700K.
+COMPLETION_ARGS="-t 4 -tb 4"
+CHAT_ARGS="-t 8 -tb 8"
+EMBEDDING_ARGS="-t 8 -tb 8"

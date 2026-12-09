@@ -1,230 +1,124 @@
-# LLAMA CPP: vROOTB33R
+# LBIA: benchmark any local LLM
 
-This project provides a benchmarking infrastructure for local LLM (Large Language Model) servers, specifically designed to integrate with the [llama-vscode](https://github.com/ggml-org/llama-vscode) extension.
+One command to measure a local model's **speed**, **coding** and **tool calling** with
+well-known community benchmarks, so you can pick the best model for your hardware.
 
-Why of course the chat feature also works with the web interface... win win!
+- **Speed** with [llama-benchy](https://github.com/eugr/llama-benchy): prompt reading and
+  generation tokens/second, as the conversation grows from 0 to 16K tokens.
+- **Code** with [Inspect AI](https://inspect.aisi.org.uk/)'s HumanEval: 164 Python problems;
+  each answer is tested inside a Docker sandbox.
+- **Tools** with Inspect AI's [BFCL](https://gorilla.cs.berkeley.edu/leaderboard.html)
+  (Berkeley Function Calling Leaderboard): 1,698 tool-calling samples, from single calls
+  to multi-step tasks, plus knowing when *not* to call a tool.
 
-![llamma-cpp-web-ui](media/image.png)
+It works with any server that speaks the OpenAI API: llama.cpp, Ollama, LM Studio, vLLM,
+Strata, KoboldCpp and others. It can also start llama.cpp for you from a Hugging Face model.
 
-## Project Overview
+## Requirements
 
-The goal of this project is to:
-- **Benchmark LLM performance** locally using the llama.cpp server
-- **Automate model serving** via systemd services with dedicated roles (completion, chat, embeddings)
-- **Integrate with VS Code** through the llama-vscode extension's configuration system
-- **Provide tools** for running benchmarks and summarizing results so other users can break free from the __chains of tokenization__!
+- **Linux or macOS** (on Windows, use WSL2).
+- **Python 3.10+** with the `venv` module. On Debian and Ubuntu: `sudo apt install python3-venv`.
+  To use a Python other than `python3`: `PYTHON=python3.12 ./bench doctor`.
+- **Docker**, for the code suite only: it runs each answer in a sandbox.
+- **Internet access** on first use: Python packages, the benchmark datasets, the sandbox image
+  and tokenizers from Hugging Face. `.venv/` is reinstalled whenever `requirements.txt` changes.
+- **llama.cpp**, only if bench should start the model for you (`--hf`, `--gguf`). It looks for
+  `llama-server`, then `llama serve`; set `LLAMA_SERVER` to use another command.
 
-## Directory Structure
-
-```
-.
-├── README.md                 # This file
-├── installer.sh              # Main installer script
-├── status.sh                 # Check service and port health
-├── bench-api.py              # Benchmark API against models
-├── summarize.py              # Summarize benchmark results
-├── .env                      # Bench environment file
-├── .local/
-│   └── bin/
-│       └── llama-role        # Script to run llama server with specific model
-├── .config/
-│   └── systemd/user/
-│       └── llama@.service    # Systemd service template
-├── cases/                    # Benchmark test cases (JSONL files)
-└── results/                  # Benchmark results (generated)
-```
-
-## Quick Start
-
-### Prerequisites
-
-1. **llama binary**: The [llama.cpp](https://github.com/ggml-org/llama.cpp) executable must be installed and available in your PATH
-2. **systemd**: User-level systemd must be running on your system
-
-### Installation
-
-Run the installer script to set up everything:
+## Quick start
 
 ```bash
-./installer.sh
+./bench doctor                                   # what's installed, which servers are running
+./bench run --url http://127.0.0.1:8080/v1 --quick   # ~10 minutes: a first look
+./bench run --url http://127.0.0.1:8080/v1           # ~1 hour: the full run
+./bench report                                   # compare every model you've run
 ```
 
-> Or of course you can follow the installer on your own
-
-1. **Create configuration file** at `~/.config/llama-vscode/models.conf` with:
-   - `LLAMA_BIN`: Path to the llama executable
-   - `COMPLETION_MODEL`: Model for code completion tasks
-   - `CHAT_MODEL`: Model for chat interactions
-   - `EMBEDDING_MODEL`: Model for text embeddings
-
-2. **Install the `llama-role` helper script** to `~/.local/bin/llama-role`
-
-3. **Set up systemd services** for three roles:
-   - `llama@completion` - Code completion server (port 8012)
-   - `llama@chat` - Chat model server (port 9931)
-   - `llama@embeddings` - Embedding model server (port 8010)
-
-4. **Enable and start services** automatically
-
-## Systemd Services
-
-The installer creates three systemd services that run llama.cpp servers on different ports:
-
-### Service Details
-
-| Role | Service | Port | Purpose |
-|------|---------|------|---------|
-| completion | `llama@completion` | 8012 | Code completion with Qwen2.5-Coder |
-| chat | `llama@chat` | 9931 | Chat interactions with Qwen3.5 |
-| embeddings | `llama@embeddings` | 8010 | Text embeddings with Nomic-Embed-Text |
-
-### Service Configuration
-
-Each service is configured via `~/.config/llama-vscode/models.conf`:
+No server running? Let bench start llama.cpp, benchmark, and stop it:
 
 ```bash
-# Example configuration
-COMPLETION_MODEL="bartowski/Qwen2.5-Coder-3B-GGUF:Q6_K"
-CHAT_MODEL="unsloth/Qwen3.5-9B-GGUF:Q5_K_M"
-EMBEDDING_MODEL="ggml-org/Nomic-Embed-Text-V2-GGUF:Q8_0"
+./bench run --hf unsloth/Qwen3-8B-GGUF:Q4_K_M --quick
+./bench run --gguf ~/models/my-model.gguf --server-args "--n-cpu-moe 8"
 ```
 
-### Service Management
+## Commands
 
-```bash
-# Check service status
-journalctl --user -u llama@chat -n 80
-journalctl --user -u llama@completion -n 80
-journalctl --user -u llama@embeddings -n 80
+| Command | What it does |
+|---|---|
+| `./bench doctor` | Checks Python, Docker, llama.cpp and your GPU, and lists model servers answering on common ports. |
+| `./bench run [speed] [code] [tools]` | Benchmarks one model. Without suite names it runs all three. |
+| `./bench report [NAME...]` | One table of every run in `results/`. |
+| `./bench view` | Opens Inspect's log viewer to read each question, the model's answer and its score. |
+| `./bench stop [NAME...]` | Stops running benchmarks (default: all of them). Finished samples are kept. Ctrl+C does the same. |
+| `./bench resume NAME` | Continues a stopped run with its original settings: finished suites are skipped, a stopped suite picks up at the next sample. |
 
-# Check ports and health
-./status.sh
+Useful `run` options (`./bench run --help` lists all):
 
-# Start/stop/restart specific service
-systemctl --user start llama@completion
-systemctl --user stop llama@completion
-systemctl --user restart llama@completion
+| Option | Meaning |
+|---|---|
+| `--url URL` / `--hf REPO:QUANT` / `--gguf FILE` | Which model: a running server, or one for bench to start with llama.cpp. |
+| `--model ID` | Model id to request. Required when a server lists several (Ollama, LM Studio). |
+| `--name NAME` | Results folder name (default: from the model). bench refuses to mix two models in one folder. |
+| `--quick` | 20 HumanEval + 100 BFCL samples and a short speed sweep. |
+| `--thinking` | Let reasoning models think. Off by default: faster and comparable across models. |
+| `--tokenizer REPO` | Hugging Face repo with the model's tokenizer, for exact speed prompt sizes. Guessed if omitted. |
+| `--parallel N` | Concurrent requests (default 1). When bench starts llama.cpp, also its number of slots. |
+| `--ctx N`, `--server-args "..."` | Context per request and extra llama.cpp flags when bench starts the server. |
+| `--api-key KEY` | For servers that require one (or set `BENCH_API_KEY`). The speed tool takes it on its command line, so other users of the machine can see it in `ps`. |
 
-# Enable services on boot
-systemctl --user enable --now llama@completion
-systemctl --user disable llama@completion
-```
+### Notes for some servers
 
-## Integration with llama-vscode
+- **Context size.** BFCL needs 16K tokens of context per request. llama.cpp reports its context
+  and bench warns when it is too small. Ollama doesn't report it, and silently cuts long prompts
+  short, which lowers scores without errors: start it with `OLLAMA_CONTEXT_LENGTH=16384` or more.
+- **Thinking off.** bench turns thinking off with `chat_template_kwargs`, which llama.cpp and
+  vLLM honor. Ollama and LM Studio ignore it, so reasoning models there may still think; their
+  scores and speed are then not comparable with thinking-off runs.
 
-The project integrates with llama-vscode through the `models.conf` configuration file:
-
-### Configuration File Location
-
-`~/.config/llama-vscode/models.conf`
-
-This file is automatically created by the installer and is read by the llama-vscode extension to know:
-- Which models to use for different tasks
-- The path to the llama binary
-
-### VS Code Extension Features
-
-When llama-vscode detects the `models.conf` file, it will:
-1. **Auto-configure models** based on the configuration
-2. **Use the llama-role helper** to start servers with appropriate models
-3. **Manage server instances** for completion, chat, and embeddings tasks
-
-### Customizing Models
-
-To change which models are used:
-
-1. Edit `~/.config/llama-vscode/models.conf`:
-   ```bash
-   nano ~/.config/llama-vscode/models.conf
-   ```
-
-2. Update model paths and parameters:
-   ```bash
-   # Change completion model
-   COMPLETION_MODEL="your-model-path:quantization"
-   
-   # Change chat model
-   CHAT_MODEL="your-chat-model:quantization"
-   
-   # Change embedding model
-   EMBEDDING_MODEL="your-embedding-model:quantization"
-   ```
-
-3. Restart the affected services:
-   ```bash
-   systemctl --user restart llama@completion
-   systemctl --user restart llama@chat
-   systemctl --user restart llama@embeddings
-   ```
-
-## Benchmarking
-
-The project includes tools to benchmark model performance on your own hardware:
-
-### Running Benchmarks
-
-```bash
-python3 bench-api.py --base http://127.0.0.1 --model <model-name> <other-args>
-```
-
-### Summarizing Results
-
-```bash
-python3 summarize.py <results-file.jsonl>
-```
-
-### Bench Environment File
-
-> You can also source the environment file `source .env` and then run `bench_candidate`. For example, comparing 4 bit and 6 bit quantization:
+## Reading the results
 
 ```
-bench_candidate \
-  "unsloth/Qwen3.5-9B-GGUF:Q4_K_M" \
-  "chat-9b-q4-isolated" \
-  chat gpu
-
-bench_candidate \
-  "unsloth/Qwen3.5-9B-GGUF:Q6_K" \
-  "chat-9b-q6-isolated" \
-  chat gpu
+Run                    Gen tok/s  Gen @deep  Prompt tok/s  Code (HumanEval)  Tools (BFCL)                      Date
+gemma-4-26b-a4b-iq4xs  -          -          -             94.5% of 164      80.1% of 186, stopped (186/1698)  2026-12-08
 ```
 
-### Result Files
+- **Gen tok/s**: how fast answers appear. Above ~30 feels fluid for chat.
+- **Gen @deep**: the same, with a long conversation already in context: 16K tokens in a full
+  run, 4K in a quick one, less if the server's context is smaller (the column says which).
+- **Prompt tok/s**: how fast it reads input. This decides how long coding agents wait on big files.
+- **Code / Tools**: share of samples passed, and how many ran. Only compare runs with the same N.
+  An unfinished suite shows its score so far, then `running (done/total)` or `stopped (done/total)`;
+  finish a stopped one with `./bench resume NAME`. Treat partial scores as a preview: samples come
+  in a fixed order (BFCL one category at a time), so the final score can differ a lot.
 
-Benchmark results are stored as JSONL files in the `cases/` directory:
-- `chat.jsonl` - Chat benchmark results
-- `completion.jsonl` - Completion benchmark results
-- `embeddings.jsonl` - Embedding benchmark results
-- `tools.jsonl` - Tool usage benchmark results
-- `embeddings-gemma.jsonl` - Gemma-specific embedding results
-- `embeddings-nomic.jsonl` - Nomic-specific embedding results
+Every run uses temperature 0 and, unless you pass `--parallel`, one request at a time, so results
+are repeatable and fair. Everything for a run is in `results/<name>/`: `speed.json`, `inspect/`
+(full logs) and `target.json` (the model, settings, GPU, llama.cpp build and tool versions).
+Speed depends on what else uses the GPU, so note other running servers before comparing.
 
-## Configuration Examples
+## Always-on servers (optional)
 
-### Different Quantization Levels
+[`serve/`](serve/README.md) sets up three llama.cpp servers as systemd user services, for
+editor completion, chat and embeddings (made for [llama-vscode](https://github.com/ggml-org/llama.vscode)).
+It is independent of `bench`, which can benchmark those servers like any other.
 
-```bash
-# Higher quality models
-COMPLETION_MODEL="bartowski/Qwen2.5-Coder-3B-GGUF:Q8_0"
-CHAT_MODEL="unsloth/Qwen3.5-9B-GGUF:Q6_K"
+## For AI agents
 
-# Smaller, faster models
-COMPLETION_MODEL="bartowski/Qwen2.5-Coder-3B-GGUF:Q4_K"
-CHAT_MODEL="unsloth/Qwen3.5-9B-GGUF:Q4_K_M"
+[`AGENTS.md`](AGENTS.md) tells coding agents how to help someone set this up and choose a model.
+Claude Code also picks up the skill in `.claude/skills/benchmark-local-model/`.
+
+## Layout
+
 ```
-
-### Different Hardware Configurations
-
-The example configuration is optimized for:
-- **CPU**: Intel i7-13700K (16 cores)
-- **GPU**: NVIDIA GeForce RTX 5070 Ti (16GB VRAM)
-
-Adjust parameters (`-ngl`, `-t`, `-b`) based on your hardware.
+bench               entry point: sets up .venv, then runs bench.py
+bench.py            the whole CLI in one file
+requirements.txt    pinned Inspect AI, inspect_evals and llama-benchy
+tests/              unit tests: python3 -m unittest discover -s tests
+serve/              optional always-on llama.cpp servers (systemd)
+results/            one folder per benchmarked model (git-ignored: stays on your machine)
+AGENTS.md           instructions for AI coding agents
+```
 
 ## License
 
-This project is provided for personal use and benchmarking purposes.
-
-## Contributing
-
-Feel free to submit issues or pull requests to improve my benchmarking infrastructure.
+MIT: see [LICENSE](LICENSE).
