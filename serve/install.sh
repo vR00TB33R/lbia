@@ -16,7 +16,7 @@ for role in "${roles[@]}"; do
   [[ "$role" =~ ^(completion|chat|embeddings)$ ]] || { echo "Unknown role: $role (completion, chat or embeddings)" >&2; exit 2; }
 done
 
-# The server command, the way bench finds it: $LLAMA_SERVER, llama-server, or `llama serve`.
+# The server command, the way lbia finds it: $LLAMA_SERVER, llama-server, or `llama serve`.
 if [[ -n "${LLAMA_SERVER:-}" ]]; then
   server="$LLAMA_SERVER"
 elif path="$(command -v llama-server)"; then

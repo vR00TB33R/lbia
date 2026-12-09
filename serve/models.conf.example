@@ -6,7 +6,7 @@
 # `llama` binary. install.sh fills this in.
 LLAMA_SERVER=llama-server
 
-# These suit a 16 GB GPU. With less, choose smaller models or quants (compare them with ../bench).
+# These suit a 16 GB GPU. With less, choose smaller models or quants (compare them with lbia).
 COMPLETION_MODEL="bartowski/Qwen2.5-Coder-3B-GGUF:Q6_K"
 CHAT_MODEL="unsloth/gemma-4-26B-A4B-it-GGUF:UD-IQ4_XS"
 EMBEDDING_MODEL="ggml-org/Nomic-Embed-Text-V2-GGUF:Q8_0"

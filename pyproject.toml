@@ -1,0 +1,31 @@
+[project]
+name = "lbia"
+version = "0.1.0"
+description = "Benchmark local LLMs for speed (llama-benchy), coding and tool calling (Inspect AI)"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+# Pinned: scores are only comparable between runs made with the same benchmark versions.
+# uv.lock pins everything these depend on; install.sh installs exactly that.
+dependencies = [
+    "instruction-following-eval",
+    "inspect-ai==0.3.295",
+    "inspect-evals[bfcl,ifeval,niah]==0.30.0",
+    "llama-benchy==0.4.0",
+    "openai==3.66.0",
+]
+
+[project.scripts]
+lbia = "lbia:main"
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+py-modules = ["lbia"]
+
+# IFEval's scorer is not on PyPI; inspect_evals installs it from this fork, pinned here.
+[tool.uv.sources]
+instruction-following-eval = { git = "https://github.com/josejg/instruction_following_eval", rev = "0c495b2f95155e8b10acb919ae283bfb4d5be6e2" }

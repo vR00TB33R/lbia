@@ -10,7 +10,7 @@ source "$conf"
 
 : "${COMPLETION_PORT:=8012}" "${CHAT_PORT:=9931}" "${EMBEDDING_PORT:=8010}"
 
-# The server command, shell-quoted like bench's LLAMA_SERVER: llama-server, or "llama serve"
+# The server command, shell-quoted like lbia's LLAMA_SERVER: llama-server, or "llama serve"
 # for builds that ship one `llama` binary. models.conf is sourced (trusted) already.
 [[ -n "${LLAMA_SERVER:-}" ]] || { echo "Set LLAMA_SERVER in $conf" >&2; exit 1; }
 server=()

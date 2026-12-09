@@ -1,4 +1,7 @@
 .venv/
 __pycache__/
-# benchmark output: specific to this machine, kept out of the repo
+*.egg-info/
+build/
+dist/
+# runs, when LBIA_RESULTS points here
 results/

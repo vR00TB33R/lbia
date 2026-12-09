@@ -21,7 +21,7 @@ serve/install.sh                  # all three; or name the roles you want: serve
 serve/status.sh                   # running? answering? (-v adds recent log lines)
 ```
 
-`install.sh` finds llama.cpp the way `bench` does (`llama-server`, then `llama serve`); set
+`install.sh` finds llama.cpp the way `lbia` does (`llama-server`, then `llama serve`); set
 `LLAMA_SERVER` to use another command. It enables and restarts the services it installs.
 
 User services run while you are logged in. To keep them running after you log out (on a
@@ -37,7 +37,7 @@ per role, such as CPU thread counts. After editing:
 systemctl --user restart llama@chat   # or completion / embeddings
 ```
 
-Use `../bench` to compare candidate models before switching. The flags common to every machine
+Use `lbia` to compare candidate models before switching. The flags common to every machine
 are in `llama-role`; after changing it, run `install.sh` again to copy it into place.
 
 ![llama.cpp web UI](llama-webui.png)
