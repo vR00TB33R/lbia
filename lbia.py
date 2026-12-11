@@ -1103,8 +1103,12 @@ COMPLETION_SCRIPTS = {
     "bash": r'''# bash completion for lbia. Install: lbia completion bash > ~/.local/share/bash-completion/completions/lbia
 _lbia() {
     local cur="${COMP_WORDS[COMP_CWORD]}" IFS=$'\n'
-    local -a items
-    items=($(command lbia __complete "${COMP_WORDS[@]:1:COMP_CWORD}" 2>/dev/null))
+    local -a words items
+    local i
+    # A loop, not "${COMP_WORDS[@]:1:COMP_CWORD}": bash 3.2 (macOS) joins a sliced array into
+    # one word when IFS is changed.
+    for ((i = 1; i <= COMP_CWORD; i++)); do words+=("${COMP_WORDS[i]}"); done
+    items=($(command lbia __complete "${words[@]}" 2>/dev/null))
     if [[ "${items[0]-}" == __files_gguf__ ]]; then
         compopt -o filenames 2>/dev/null
         COMPREPLY=($(compgen -f -X '!*.gguf' -- "$cur") $(compgen -d -- "$cur"))
