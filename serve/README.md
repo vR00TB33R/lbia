@@ -13,6 +13,8 @@ chat) and any app that speaks the OpenAI API.
 The default models suit a 16 GB GPU. The chat model is a mixture-of-experts model that llama.cpp
 fits automatically (`--fit on`) into the GPU memory completion leaves free; the rest of its
 experts stay in system RAM. Chat therefore starts after completion and waits for it to answer.
+It leaves 2 GiB of GPU memory free (`--fit-target 2048` in [`llama-role`](llama-role)) for the
+desktop and other apps; with less, the compositor or lock screen can fail to allocate and go blank.
 
 ## Install
 

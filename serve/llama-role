@@ -42,9 +42,11 @@ case "${1:-}" in
 
   chat)  # chat and agents; auto-fitted into the GPU memory completion leaves free
     wait_for_completion
+    # --fit-target is the GPU memory (MiB) left free for everything else. The desktop needs
+    # headroom too: at 768 the lock screen could not allocate a surface and drew nothing.
     exec "${server[@]}" -hf "$CHAT_MODEL" --alias chat \
       --host 127.0.0.1 --port "$CHAT_PORT" \
-      --fit on --fit-target 768 -fa on -c 32768 -np 1 -b 1024 -ub 512 \
+      --fit on --fit-target 2048 -fa on -c 32768 -np 1 -b 1024 -ub 512 \
       --jinja --no-mmproj "${chat_args[@]}"
     ;;
 
